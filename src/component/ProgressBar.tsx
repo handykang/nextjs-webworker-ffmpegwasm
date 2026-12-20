@@ -1,19 +1,25 @@
 import React from "react";
+import styles from "@/styles/Home.module.css";
 
 interface Props {
   progress: number;
+  indeterminate?: boolean;
 }
 
-const ProgressBar: React.FC<Props> = ({ progress }) => {
+const ProgressBar: React.FC<Props> = ({ progress, indeterminate }) => {
+  const value = Math.min(100, Math.max(0, Math.round(progress)));
   return (
-    <div style={{ width: "100%", height: "20px", backgroundColor: "lightgray" }}>
+    <div
+      className={styles.progress}
+      role="progressbar"
+      aria-label="Conversion progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={indeterminate ? undefined : value}
+    >
       <div
-        style={{
-          width: `${progress}%`,
-          height: "100%",
-          backgroundColor: "blue",
-          transition: "width 0.5s ease-in-out",
-        }}
+        className={indeterminate ? `${styles.progressFill} ${styles.indeterminate}` : styles.progressFill}
+        style={indeterminate ? undefined : { width: `${value}%` }}
       />
     </div>
   );

@@ -1,21 +1,22 @@
-// Needed to declare this as a module. Also shows that imports
-
 import { convertWavToMp3ByFFmpeg } from "../AudioUtil";
+import { toErrorMessage } from "../lib/workerMessages";
 
-// function normally in workers.
 const ctx: Worker = self as unknown as Worker;
 
-async function start(data: string) {
-  const mp3Blob = await convertWavToMp3ByFFmpeg(data, (ratio) => {
-    ctx.postMessage({
-      type: "convertWavToMp3Progress",
-      data: ratio,
-    });
-  });
-  ctx.postMessage({
-    type: "convertWavToMp3Result",
-    data: URL.createObjectURL(mp3Blob),
-  });
+async function start(wavFile: string) {
+  try {
+    const mp3Blob = await convertWavToMp3ByFFmpeg(
+      wavFile,
+      (ratio) => ctx.postMessage({ type: "convertWavToMp3Progress", data: ratio }),
+      {
+        onStage: (stage) => ctx.postMessage({ type: "convertWavToMp3Stage", data: stage }),
+        onLog: (message) => ctx.postMessage({ type: "convertWavToMp3Log", data: message }),
+      }
+    );
+    ctx.postMessage({ type: "convertWavToMp3Result", data: mp3Blob });
+  } catch (e) {
+    ctx.postMessage({ type: "convertWavToMp3Error", data: toErrorMessage(e) });
+  }
 }
 
 ctx.addEventListener("message", (evt) => {
