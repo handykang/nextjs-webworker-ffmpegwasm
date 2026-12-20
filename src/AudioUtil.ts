@@ -82,8 +82,18 @@ export const convertAudioBufferToWav = async (data: AudioBuffer) => {
   return URL.createObjectURL(audiobufferToWaveBlob(data));
 };
 
-export const convertWavToMp3ByFFmpeg = async (wavFile: string, onProgress?: (ratio: number | undefined) => void) => {
-  onProgress?.(Math.floor(0));
+export interface ConvertHooks {
+  onStage?: (stage: "loading" | "processing") => void;
+  onLog?: (message: string) => void;
+}
+
+export const convertWavToMp3ByFFmpeg = async (
+  wavFile: string,
+  onProgress?: (ratio: number | undefined) => void,
+  hooks: ConvertHooks = {}
+) => {
+  onProgress?.(0);
+  hooks.onStage?.("loading");
   const { createFFmpeg, fetchFile } = (await import("@ffmpeg/ffmpeg")).default;
 
   const ffmpeg = createFFmpeg({
@@ -91,6 +101,7 @@ export const convertWavToMp3ByFFmpeg = async (wavFile: string, onProgress?: (rat
     log: true,
     corePath: "https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js",
   });
+  ffmpeg.setLogger(({ message }) => hooks.onLog?.(message));
   await ffmpeg.load();
 
   ffmpeg.setProgress(({ ratio }) => {
@@ -100,6 +111,7 @@ export const convertWavToMp3ByFFmpeg = async (wavFile: string, onProgress?: (rat
     }
     onProgress?.(Math.floor(ratio * 100));
   });
+  hooks.onStage?.("processing");
   ffmpeg.FS("writeFile", "test.wav", await fetchFile(wavFile));
   await ffmpeg.run("-i", "test.wav", "test.mp3");
 
