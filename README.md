@@ -2,40 +2,51 @@
 
 This project is a sample implementation of using FFmpeg with WebAssembly in a Next.js project with TypeScript and Web Workers.
 
+## Demo
+
+[Go Demo](https://nextjs-webworker-ffmpegwasm.vercel.app/)
+
+| Desktop | Mobile (after conversion) |
+| --- | --- |
+| <img src="docs/ui-initial.png" width="480" alt="Initial screen"> | <img src="docs/ui-done-mobile.png" width="220" alt="Conversion done on mobile"> |
+
+## Features
+
+Converts WAV to MP3 with FFmpeg.wasm, either inside a Web Worker or on the main thread, in three steps:
+
+1. **Input** – drag & drop or click to select a `.wav` file. Name, size and type are shown; empty, non-WAV and files over 100 MB are rejected with a message.
+2. **Status** – `idle → loading FFmpeg → processing → done / error`, with a progress bar and percentage, a collapsible FFmpeg log, and Retry / Reset on errors.
+3. **Result** – MP3 preview, before/after size comparison, one-click download and "Convert another file".
+
+A main-thread ticker keeps moving while the Web Worker converts and freezes (reporting the stall) when you use **Convert without worker**, so you can see why workers matter.
+
 ## Getting Started
-
-[Go Demo](https://nextjs-webworker-ffmpegwasm.vercel.app/)  
-<img width="936" alt="image" src="https://user-images.githubusercontent.com/61446585/216258118-f8604d20-08d8-420b-b22f-34152292932c.png">
-
-
-## Prerequisites
-
-### Installing
-
-To install the project dependencies, run the following command in the project directory:
 
 ```
 npm install
-or
-yarn install
-```
-
-### Running the project
-
-To run the project in development mode, run the following command:
-
-```
 npm run dev
-or
-yarn dev
 ```
 
-This will start a local development server and open the project in your default browser.
+Open http://localhost:3000.
 
-## Features
-wav to mp3
-1. convert without Web worker
-1. convert with Web worker
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm test` | Run Vitest + Testing Library tests |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | `next lint` |
+
+## Project structure
+
+- `pages/index.tsx` – demo page
+- `src/worker/AudioConverter.worker.ts` – FFmpeg worker (posts stage / progress / log / result / error messages)
+- `src/AudioUtil.ts` – audio decoding and FFmpeg conversion
+- `src/lib/` – pure, tested logic: `file.ts` (format/validate), `workerMessages.ts` (message parsing), `convertReducer.ts` (state transitions)
+- `src/component/` – `Dropzone`, `ProgressBar`, `Heartbeat`
+- `tests/` – Vitest tests
 
 ## Contributing
 
